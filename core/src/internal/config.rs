@@ -143,7 +143,7 @@ pub fn install_config(inputs: &[ConfigInput], log_path: &str) -> i32 {
   }
   if is_arch() && !partition::is_uefi() {
     crash(
-      "Athena OS requires a UEFI system (systemd-boot); legacy BIOS boot is not supported",
+      "Osprey OS requires a UEFI system (Limine + signed UKIs); legacy BIOS boot is not supported",
       1,
     );
   }
@@ -288,7 +288,7 @@ pub fn install_config(inputs: &[ConfigInput], log_path: &str) -> i32 {
   /*    BOOTLOADER CONFIG     */
   // mokutil needs to be run after root password creation
   if is_arch() && partition::is_uefi() {
-    base::configure_bootloader_systemd_boot_shim("/efi");
+    base::configure_bootloader_limine_uki("/efi");
   }
 
   let mut exit_code = 0;

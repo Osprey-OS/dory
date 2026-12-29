@@ -112,7 +112,7 @@ impl Installer {
     let mut missing = Vec::new();
     match self.basesystem.as_deref() {
       None => missing.push("Base System"),
-      // systemd-boot only: there is no legacy BIOS bootloader path.
+      // Limine + signed UKIs only: no legacy BIOS install path in dory.
       Some("Athena Arch") if !shared::partition::is_uefi() => {
         missing.push("UEFI boot mode (Athena Arch needs UEFI; reboot the live ISO in UEFI mode)");
       }

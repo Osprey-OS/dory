@@ -86,7 +86,6 @@ pub const COMMON: &[&str] = &[
   "athena-settings",
   "athena-tmux-config",
   "athena-tweak-tool",
-  "athena-uki",
   "athena-vscodium-themes",
   "athena-welcome",
   "htb-toolkit",
@@ -129,10 +128,14 @@ pub const ARCH_ONLY: &[&str] = &[
   "kando-bin",
 ];
 
-/// Packages needed on UEFI systems for systemd-boot + shim + UKI.
+/// Packages needed on UEFI systems for Limine + shim + signed UKIs.
 pub const UEFI: &[&str] = &[
   "efibootmgr",
+  "limine",
+  "limine-mkinitcpio-hook",
+  "limine-snapper-sync",
   "mokutil",
+  "sbctl",
   "sbsigntools",
   "shim-signed",
   "systemd-ukify",

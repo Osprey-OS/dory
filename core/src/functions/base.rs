@@ -1,6 +1,6 @@
 use crate::internal::hardware;
 use crate::internal::install::install;
-use crate::internal::kernels::{KERNELS, default_kernel};
+use crate::internal::kernels::KERNELS;
 use crate::internal::packages;
 use crate::internal::services::enable_services;
 use log::{error, info};
@@ -73,11 +73,13 @@ pub fn install_packages(mut packages: Vec<String>) -> i32 {
     "athena-mirrorlist",
     "blackarch-mirrorlist",
     "chaotic-mirrorlist",
+    "cachyos-mirrorlist",
+    "cachyos-v3-mirrorlist",
   ] {
-    files::copy_file(
-      &format!("/etc/pacman.d/{list}"),
-      &format!("/mnt/etc/pacman.d/{list}"),
-    );
+    let src = format!("/etc/pacman.d/{list}");
+    if Path::new(&src).exists() {
+      files::copy_file(&src, &format!("/mnt/etc/pacman.d/{list}"));
+    }
   }
 
   hardware::set_cores();
@@ -117,7 +119,7 @@ pub fn install_packages(mut packages: Vec<String>) -> i32 {
     );
   }
 
-  // The kernel packages' hooks (athena-uki) build UKIs with ukify, which
+  // The kernel packages' hooks (rebuild-ukis) build UKIs with ukify, which
   // reads /etc/kernel/cmdline. Everything the cmdline needs is known now, so
   // write it before the kernels are installed instead of failing the hook.
   write_kernel_cmdline_file(&generate_kernel_cmdline());
@@ -127,10 +129,12 @@ pub fn install_packages(mut packages: Vec<String>) -> i32 {
     error!("Package installation failed with exit code {code}");
     return code;
   }
-  files::copy_file(
-    "/mnt/usr/local/share/athena/release/os-release-athena",
-    "/mnt/usr/lib/os-release",
-  );
+  if Path::new("/mnt/usr/local/share/athena/release/os-release-athena").exists() {
+    files::copy_file(
+      "/mnt/usr/local/share/athena/release/os-release-athena",
+      "/mnt/usr/lib/os-release",
+    );
+  }
   files::copy_file("/etc/skel/.bashrc", "/mnt/etc/skel/.bashrc");
 
   enable_services(virt_services);
@@ -291,13 +295,15 @@ struct UkiContext<'a> {
   measure_pcr: bool,
 }
 
-/// Build (and sign) one Unified Kernel Image per entry of [`KERNELS`], write
-/// the systemd-boot loader entries and loader.conf.
+/// Build (and sign) one Unified Kernel Image per entry of [`KERNELS`] into
+/// `<esp>/EFI/Osprey/`, and write `<esp>/limine.conf` with Limine v12
+/// `protocol: efi` chainload entries (no systemd-boot).
 fn build_and_sign_ukis(ctx: &UkiContext) {
-  let athena_dir = format!("/mnt{}/EFI/Athena", ctx.esp);
-  let entries_dir = format!("/mnt{}/loader/entries", ctx.esp);
-  fs::create_dir_all(&athena_dir).expect("Failed to create ESP/EFI/Athena");
-  fs::create_dir_all(&entries_dir).expect("Failed to create loader/entries");
+  let osprey_dir = format!("/mnt{}/EFI/Osprey", ctx.esp);
+  fs::create_dir_all(&osprey_dir).expect("Failed to create ESP/EFI/Osprey");
+
+  let mut limine_conf = String::from("timeout: 5\ndefault_entry: 1\n\n");
+  limine_conf.push_str("# BEGIN OSPREY UKI ENTRIES (managed by rebuild-ukis)\n");
 
   for k in KERNELS {
     let mut args: Vec<String> = vec![
@@ -341,7 +347,7 @@ fn build_and_sign_ukis(ctx: &UkiContext) {
         ]);
       }
     }
-    let uki_out = format!("{}/EFI/Athena/{}", ctx.esp, k.uki_name());
+    let uki_out = format!("{}/EFI/Osprey/{}", ctx.esp, k.uki_name());
     args.extend(["--output".into(), uki_out.clone()]);
 
     exec_eval(
@@ -349,64 +355,54 @@ fn build_and_sign_ukis(ctx: &UkiContext) {
       &format!("Create+sign UKI for {}", k.pkg),
     );
 
-    let entry_path = format!("{entries_dir}/{}", k.entry_name());
-    files_eval(
-      files::write_file(
-        &entry_path,
-        &format!(
-          "title   Athena OS ({})\nefi     /EFI/Athena/{}\n",
-          k.title,
-          k.uki_name()
-        ),
-      ),
-      &format!("Write systemd-boot entry for {}", k.pkg),
-    );
-    info!(
-      "UKI for {} created at {uki_out} and loader entry {entry_path}",
-      k.pkg
-    );
+    limine_conf.push_str(&format!(
+      "/Osprey OS ({} UKI)\n    protocol: efi\n    path: boot():/EFI/Osprey/{}\n",
+      k.title,
+      k.uki_name()
+    ));
+    info!("UKI for {} created at {uki_out}", k.pkg);
   }
 
+  limine_conf.push_str("# END OSPREY UKI ENTRIES\n");
+
+  let limine_conf_path = format!("/mnt{}/limine.conf", ctx.esp);
   files_eval(
-    files::write_file(
-      &format!("/mnt{}/loader/loader.conf", ctx.esp),
-      &format!(
-        "default {}\ntimeout 3\nconsole-mode keep\neditor no\n",
-        default_kernel().entry_name()
-      ),
-    ),
-    "Write loader.conf",
+    files::write_file(&limine_conf_path, &limine_conf),
+    "Write Limine configuration",
   );
+  info!("Wrote Limine UKI configuration to {limine_conf_path}");
 }
 
-pub fn configure_bootloader_systemd_boot_shim(esp: &str) {
-  info!("Configuring systemd-boot + UKI + shim Secure Boot in {esp}");
+/// Configure Limine + Athena-style signed UKIs (+ shim MOK when Secure Boot is
+/// supported) in `esp`. Adapted for Osprey OS (never installs systemd-boot).
+pub fn configure_bootloader_limine_uki(esp: &str) {
+  info!("Configuring Limine + signed UKI + shim Secure Boot in {esp}");
 
   let sb_supported = secure_boot_supported();
 
   ensure_pcr_keys_in_chroot();
 
-  // Same content as written before the package install; kept in sync here in
-  // case anything changed in between (e.g. TPM keys).
   let cmdline = generate_kernel_cmdline();
   write_kernel_cmdline_file(&cmdline);
 
-  let boot_is_mount = exec_output("findmnt", ["-n", "-M", "/mnt/boot"]).is_ok();
-  let mut bootctl_args: Vec<&str> = vec!["--esp-path", esp];
-  if boot_is_mount {
-    info!("/boot is a separate partition; passing --boot-path to bootctl");
-    bootctl_args.extend(["--boot-path", "/boot"]);
-  } else {
-    info!("/boot is not a separate partition; installing bootloader without --boot-path");
-  }
-  bootctl_args.push("install");
-  exec_eval(
-    exec(CHROOT, "bootctl", bootctl_args, OnFail::Error),
-    "Install systemd-boot",
+  let limine_efi_dir = format!("/mnt{esp}/EFI/Limine");
+  let boot_efi_dir = format!("/mnt{esp}/EFI/BOOT");
+  fs::create_dir_all(&limine_efi_dir).expect("Failed to create ESP/EFI/Limine directory");
+  fs::create_dir_all(&boot_efi_dir).expect("Failed to create ESP/EFI/BOOT directory");
+
+  let limine_dst = format!("{esp}/EFI/Limine/BOOTX64.EFI");
+  files::copy_file(
+    "/mnt/usr/share/limine/BOOTX64.EFI",
+    &format!("/mnt{limine_dst}"),
   );
 
   if sb_supported {
-    setup_secure_boot_shim(esp);
+    setup_secure_boot_shim_limine(esp, &limine_dst);
+  } else {
+    files::copy_file(
+      &format!("/mnt{limine_dst}"),
+      &format!("/mnt{esp}/EFI/BOOT/BOOTX64.EFI"),
+    );
   }
 
   let ctx = UkiContext {
@@ -417,14 +413,36 @@ pub fn configure_bootloader_systemd_boot_shim(esp: &str) {
     measure_pcr: tpm2_available(),
   };
   build_and_sign_ukis(&ctx);
+
+  let limine_defaults = format!(
+    "ESP_PATH=\"{esp}\"\nKERNEL_CMDLINE[default]=\"quiet nowatchdog rw\"\nKERNEL_CMDLINE[fallback]=\"rw\"\nBOOT_ORDER=\"*, *lts, *fallback, Snapshots\"\nMAX_SNAPSHOT_ENTRIES=8\nLIMIT_USAGE_PERCENT=85\nENABLE_ENROLL_LIMINE_CONFIG=yes\n"
+  );
+  files_eval(
+    files::create_directory("/mnt/etc/default"),
+    "Create /mnt/etc/default",
+  );
+  files_eval(
+    files::write_file("/mnt/etc/default/limine", &limine_defaults),
+    "Write /etc/default/limine",
+  );
+
+  exec_eval(
+    exec(
+      CHROOT,
+      "limine-enroll-config",
+      std::iter::empty::<&str>(),
+      OnFail::Continue,
+    ),
+    "Enroll Limine config BLAKE2B checksum",
+  );
 }
 
-/// Generate the Athena MOK keypair, sign systemd-boot with it and install shim
-/// as stage 0 so Secure Boot works out of the box: firmware runs shim
-/// (Microsoft-signed), shim loads our signed systemd-boot under the name
-/// `grubx64.efi`, and MOK Manager asks the user to enrol the Athena cert on
+/// Generate the Osprey MOK keypair, sign Limine with it, and install shim as
+/// stage 0 so Secure Boot works out of the box: firmware runs shim
+/// (Microsoft-signed), shim loads our signed Limine under the name
+/// `grubx64.efi`, and MOK Manager asks the user to enroll the Osprey cert on
 /// first boot.
-fn setup_secure_boot_shim(esp: &str) {
+fn setup_secure_boot_shim_limine(esp: &str, limine_efi: &str) {
   let dir = SECUREBOOT_KEY_DIR;
   let key = format!("{dir}/MOK.key");
   let crt = format!("{dir}/MOK.crt");
@@ -448,13 +466,13 @@ fn setup_secure_boot_shim(esp: &str) {
         "-days",
         "3650",
         "-subj",
-        "/CN=Athena OS Secure Boot Key/",
+        "/CN=Osprey OS Secure Boot Key/",
         "-out",
         &crt,
       ],
       OnFail::Error,
     ),
-    "Generate Athena Secure Boot keypair",
+    "Generate Osprey Secure Boot keypair",
   );
   exec_eval(
     fs::set_permissions(
@@ -470,25 +488,30 @@ fn setup_secure_boot_shim(esp: &str) {
       ["x509", "-outform", "DER", "-in", &crt, "-out", &cer],
       OnFail::Error,
     ),
-    "Generate DER (.cer) version of Athena Secure Boot cert",
+    "Generate DER (.cer) version of Osprey Secure Boot cert",
   );
 
-  let sdboot = format!("{esp}/EFI/systemd/systemd-bootx64.efi");
   exec_eval(
     exec(
       CHROOT,
       "sbsign",
-      ["--key", &key, "--cert", &crt, "--output", &sdboot, &sdboot],
+      [
+        "--key",
+        &key,
+        "--cert",
+        &crt,
+        "--output",
+        limine_efi,
+        limine_efi,
+      ],
       OnFail::Error,
     ),
-    "Sign systemd-boot with Athena key",
+    "Sign Limine EFI binary with Osprey key",
   );
 
   //   ESP/EFI/BOOT/BOOTX64.EFI  <- shimx64.efi (MS-signed, from shim-signed pkg)
-  //   ESP/EFI/BOOT/grubx64.efi  <- signed systemd-bootx64.efi
+  //   ESP/EFI/BOOT/grubx64.efi  <- signed Limine BOOTX64.EFI
   //   ESP/EFI/BOOT/mmx64.efi    <- MokManager so shim can start enrolment UI
-  fs::create_dir_all(format!("/mnt{esp}/EFI/BOOT"))
-    .expect("Failed to create ESP/EFI/BOOT directory");
   files::copy_file(
     "/mnt/usr/share/shim-signed/shimx64.efi",
     &format!("/mnt{esp}/EFI/BOOT/BOOTX64.EFI"),
@@ -498,25 +521,23 @@ fn setup_secure_boot_shim(esp: &str) {
     &format!("/mnt{esp}/EFI/BOOT/mmx64.efi"),
   );
   files::copy_file(
-    &format!("/mnt{sdboot}"),
+    &format!("/mnt{limine_efi}"),
     &format!("/mnt{esp}/EFI/BOOT/grubx64.efi"),
   );
 
-  // Public cert somewhere obvious on the ESP, and pre-registered with
-  // mokutil so first boot asks "Enroll this key?" without touching firmware setup.
-  fs::create_dir_all(format!("/mnt{esp}/EFI/Athena"))
-    .expect("Failed to create ESP/EFI/Athena directory");
+  fs::create_dir_all(format!("/mnt{esp}/EFI/Osprey"))
+    .expect("Failed to create ESP/EFI/Osprey directory");
   files::copy_file(
     &format!("/mnt{cer}"),
-    &format!("/mnt{esp}/EFI/Athena/AthenaSecureBoot.cer"),
+    &format!("/mnt{esp}/EFI/Osprey/OspreySecureBoot.cer"),
   );
   exec_eval(
     exec(CHROOT, "mokutil", ["--import", &cer, "-P"], OnFail::Error),
-    "Schedule AthenaSecureBoot.cer enrollment in MOK Manager at first boot",
+    "Schedule OspreySecureBoot.cer enrollment in MOK Manager at first boot",
   );
 
   info!(
-    "systemd-boot + UKI + shim configured. On first boot, MOK Manager will ask to enroll AthenaSecureBoot.cer."
+    "Limine + UKI + shim configured. On first boot, MOK Manager will ask to enroll OspreySecureBoot.cer."
   );
 }
 

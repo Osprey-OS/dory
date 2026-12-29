@@ -2,7 +2,7 @@
 //!
 //! Adding or removing a kernel here updates: the package list (kernel +
 //! headers), the NVIDIA driver selection, the UKIs that get built and signed,
-//! the systemd-boot loader entries and the default entry.
+//! and the Limine UKI boot entries.
 
 pub struct Kernel {
   /// Package name, also the suffix of `/boot/vmlinuz-*` and `initramfs-*.img`.
