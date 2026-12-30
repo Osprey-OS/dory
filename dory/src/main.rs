@@ -100,7 +100,7 @@ fn main() -> anyhow::Result<()> {
     let _ = disable_raw_mode();
     let _ = execute!(io::stdout(), LeaveAlternateScreen);
     eprintln!("====================================================");
-    eprintln!("ATHENA OS INSTALLER PANIC - Terminal state restored!");
+    eprintln!("OSPREY OS INSTALLER PANIC - Terminal state restored!");
     eprintln!("====================================================");
     eprintln!("Panic occurred: {panic_info}");
     eprintln!("====================================================");
@@ -301,7 +301,7 @@ pub fn run_app(terminal: &mut Term, log_path: &Path) -> anyhow::Result<()> {
   loop {
     terminal.draw(|f| {
       a11y::begin_frame();
-      let body = render_header(f, "Install Athena OS");
+      let body = render_header(f, "Install Osprey OS");
       a11y::default_cursor(body.x + 1, body.y + 1);
       if let Some(page) = page_stack.last_mut() {
         page.render(&mut installer, f, body);
@@ -347,7 +347,7 @@ pub fn run_keymap_picker(terminal: &mut Term) -> anyhow::Result<Option<String>> 
   loop {
     terminal.draw(|f| {
       a11y::begin_frame();
-      let body = render_header(f, "Athena OS - Set Keyboard Layout");
+      let body = render_header(f, "Osprey OS - Set Keyboard Layout");
       a11y::default_cursor(body.x + 1, body.y + 1);
       page.render(&mut installer, f, body);
       a11y::capture(f.buffer_mut());

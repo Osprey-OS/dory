@@ -1,5 +1,5 @@
 //! Speech on the installed system, when it was installed with speech
-//! (Athena Arch).
+//! (Osprey Arch).
 //!
 //! Two levels that never speak at the same time:
 //!
@@ -43,7 +43,7 @@ const SPEECHD_CONF: &str = "/mnt/etc/speech-dispatcher/speechd.conf";
 fn speechd_languages(locale: &str) -> String {
   let mut conf = String::from(
     "
-# Added by the Athena OS installer (installed with speech): RHVoice for
+# Added by the Osprey OS installer (installed with speech): RHVoice for
 # English, espeak-ng for the system's language.
 LanguageDefaultModule \"en\" \"rhvoice\"
 ",
@@ -106,7 +106,7 @@ fn console_speech() {
         "Create espeakup drop-in directory",
       );
       soft(
-        files::write_file(&format!("{DROPIN_DIR}/athena-sound.conf"), DROPIN),
+        files::write_file(&format!("{DROPIN_DIR}/osprey-sound.conf"), DROPIN),
         "Give espeakup its own ALSA configuration",
       );
     }
@@ -144,7 +144,7 @@ fn desktop_speech(locale: &str) {
   // GNOME, MATE, Cinnamon: Orca's own autostart entry starts it when this
   // setting is on. A schema override only changes the default, so users can
   // still turn it off (Super+Alt+S on GNOME).
-  let override_path = format!("/mnt{SCHEMA_DIR}/90_athena-screen-reader.gschema.override");
+  let override_path = format!("/mnt{SCHEMA_DIR}/90_osprey-screen-reader.gschema.override");
   if soft(
     files::write_file(&override_path, SCHEMA_OVERRIDE),
     "Turn the screen reader on by default",
@@ -167,7 +167,7 @@ fn desktop_speech(locale: &str) {
   );
   soft(
     files::write_file(
-      "/mnt/etc/xdg/autostart/athena-orca.desktop",
+      "/mnt/etc/xdg/autostart/osprey-orca.desktop",
       &orca_autostart(),
     ),
     "Start Orca at login on other desktops",
@@ -175,7 +175,7 @@ fn desktop_speech(locale: &str) {
 }
 
 const DROPIN: &str = "\
-# Written by the Athena OS installer (installed with speech).
+# Written by the Osprey OS installer (installed with speech).
 # espeakup runs as root outside any PipeWire session; its own HOME holds an
 # .asoundrc that routes it to the sound card instead of PipeWire.
 [Service]
@@ -183,7 +183,7 @@ Environment=HOME=/var/lib/espeakup
 ";
 
 const SCHEMA_OVERRIDE: &str = "\
-# Written by the Athena OS installer (installed with speech).
+# Written by the Osprey OS installer (installed with speech).
 [org.gnome.desktop.a11y.applications]
 screen-reader-enabled=true
 ";
@@ -193,7 +193,7 @@ fn orca_autostart() -> String {
     "[Desktop Entry]
 Type=Application
 Name=Orca Screen Reader
-Comment=Athena OS was installed with speech
+Comment=Osprey OS was installed with speech
 Exec=orca --replace
 NoDisplay=true
 NotShowIn={ORCA_OWN_AUTOSTART}
@@ -205,7 +205,7 @@ X-GNOME-AutoRestart=true
 /// espeakup's ALSA configuration: the chosen card, shared through dmix.
 fn asoundrc(card: &str) -> String {
   format!(
-    "# Written by the Athena OS installer for espeakup (console speech).
+    "# Written by the Osprey OS installer for espeakup (console speech).
 # Loaded after /etc/alsa/conf.d, so it replaces the PipeWire default for
 # espeakup only. dmix lets it share the card.
 pcm.!default {{

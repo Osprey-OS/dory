@@ -2635,7 +2635,7 @@ mod tests {
     a11y::enable_for_tests();
     let mut steps = InstallSteps::new(
       "Install Steps",
-      [(Line::from("Athena OS Installation..."), VecDeque::new())],
+      [(Line::from("Osprey OS Installation..."), VecDeque::new())],
     );
     steps.steps[0].1 = StepStatus::Running;
     let say = |steps: &InstallSteps| {
@@ -2644,11 +2644,11 @@ mod tests {
     };
     assert_eq!(
       say(&steps),
-      "Install Steps. Athena OS Installation... in progress"
+      "Install Steps. Osprey OS Installation... in progress"
     );
     assert_eq!(say(&steps), "", "the spinner is never spoken");
     steps.steps[0].1 = StepStatus::Completed;
-    assert_eq!(say(&steps), "Install Steps. Athena OS Installation... done");
+    assert_eq!(say(&steps), "Install Steps. Osprey OS Installation... done");
   }
 
   #[test]

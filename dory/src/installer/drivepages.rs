@@ -65,7 +65,7 @@ impl<'a> Drives<'a> {
       styled_block(vec![
         vec![(
           None,
-          "Select how you would like to configure your drives for the Athena OS installation.",
+          "Select how you would like to configure your drives for the Osprey OS installation.",
         )],
         vec![
           (None, "- "),
@@ -129,7 +129,7 @@ impl<'a> Drives<'a> {
       vec![(None, "")],
       vec![(
         None,
-        "Choose how to configure your drive for the Athena OS installation:",
+        "Choose how to configure your drive for the Osprey OS installation:",
       )],
       vec![(
         None,
@@ -247,7 +247,7 @@ impl SelectDrive {
       vec![(None, "")],
       vec![(
         None,
-        "Select the drive you want to use for your Athena OS installation.",
+        "Select the drive you want to use for your Osprey OS installation.",
       )],
       vec![(
         None,

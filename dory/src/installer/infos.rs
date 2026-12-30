@@ -188,13 +188,13 @@ pub const LOCALES: &[&str] = &[
 
 pub fn base_system_info(name: &str) -> InfoBox<'static> {
   match name {
-    "Athena Arch" => {
+    "Osprey Arch" => {
       let logo = decode_logo(
         "H4sIAAAAAAAAA52TUQ6EIAxE/z0FRyWuGg+waTRovFtPIilxV2Va0H7SmddCi3MwmLpGy2xMI9OM80d6NERXjaFEQl3O1DJ9mTzTUuk5FejFviJvbtQbqyj7xIwRzwmQ8xaDYCVWkLloowFEExgOjUY7o+zW/qqKtoovptIG2bCO6RP3rKnm/a5qXfbWpgJNz+/vm5SOddyVFqWTwyGfx+cEAYSsMvCn7Yi2HWcEzBuVBAAA",
       );
       let mut blocks = vec![
         vec![
-          (HIGHLIGHT, "Athena Arch"),
+          (HIGHLIGHT, "Osprey Arch"),
           (None, " is based on "),
           (HIGHLIGHT, "Arch Linux"),
           (None, ", offering a "),
@@ -215,7 +215,7 @@ pub fn base_system_info(name: &str) -> InfoBox<'static> {
           (None, "."),
         ],
         vec![
-          (None, "Athena Arch is "),
+          (None, "Osprey Arch is "),
           (HIGHLIGHT, "highly customizable and fast to update"),
           (None, " but requires "),
           (HIGHLIGHT, "manual setup and maintenance"),
@@ -230,16 +230,16 @@ pub fn base_system_info(name: &str) -> InfoBox<'static> {
         blocks.push(vec![(None, line)]);
       }
 
-      InfoBox::new("Athena Arch", styled_block(blocks))
+      InfoBox::new("Osprey Arch", styled_block(blocks))
     }
-    "Athena Nix" => {
+    "Osprey Nix" => {
       let logo = decode_logo(
         "H4sIAAAAAAAAA6WUzQ3DIAyF70zBqDnkkAncWjTqbkzSSlCw8U+tJPIFw/sQz45znl+FR4W9hZLqWbKGlJn8VeH4BVrZCm+SKAwRY7iEEEKKOTMeKMllAjHdo+t34ILE1cOd1sizxnNy2bM8Lh7EY3SKpo/ZteJiPmMym+E+nL1/fXzrCBdqtCPzCAN64bv+U7SjZ4VtxACQAmepDzj416BeftXaizeIaaJWzBgrXveH5pLb+RcIszBtvZF4jlMz9VV/AOenEZ3PBQAA",
       );
 
       let mut blocks = vec![
         vec![
-          (HIGHLIGHT, "Athena Nix"),
+          (HIGHLIGHT, "Osprey Nix"),
           (None, " leverages "),
           (HIGHLIGHT, "NixOS"),
           (None, " to provide a "),
@@ -260,7 +260,7 @@ pub fn base_system_info(name: &str) -> InfoBox<'static> {
           (None, " with automatic CVE checks."),
         ],
         vec![
-          (None, "Athena Nix offers "),
+          (None, "Osprey Nix offers "),
           (
             HIGHLIGHT,
             "consistency across systems and CI-friendly workflows",
@@ -281,15 +281,15 @@ pub fn base_system_info(name: &str) -> InfoBox<'static> {
         blocks.push(vec![(None, line)]);
       }
 
-      InfoBox::new("Athena Nix", styled_block(blocks))
+      InfoBox::new("Osprey Nix", styled_block(blocks))
     }
-    "Athena Fedora" => {
+    "Osprey Fedora" => {
       let logo = decode_logo(
         "H4sIAAAAAAAAA+NSwAMeTevARDBJLhL1YTUGpyHYNeAwhihTcInRRDOOMFMgwtG4tMIApj5U5cQEO6ZBBHQRGZ0Y5hLSRIah+IOWmHDDrmzo6MehlJSEQzA+cRuDlgBJ1Y0lAaPp4eICAA0CX3KVBAAA",
       );
       let mut blocks = vec![
         vec![
-          (HIGHLIGHT, "Athena Fedora"),
+          (HIGHLIGHT, "Osprey Fedora"),
           (None, " builds on "),
           (HIGHLIGHT, "Fedora Linux"),
           (None, " to deliver a "),
@@ -308,7 +308,7 @@ pub fn base_system_info(name: &str) -> InfoBox<'static> {
           (None, " ensuring both stability and freshness."),
         ],
         vec![
-          (None, "Athena Fedora is "),
+          (None, "Osprey Fedora is "),
           (HIGHLIGHT, "secure and polished out of the box"),
           (None, " with "),
           (HIGHLIGHT, "containerization and Secure Boot support"),
@@ -325,7 +325,7 @@ pub fn base_system_info(name: &str) -> InfoBox<'static> {
         blocks.push(vec![(None, line)]);
       }
 
-      InfoBox::new("Athena Fedora", styled_block(blocks))
+      InfoBox::new("Osprey Fedora", styled_block(blocks))
     }
     _ => InfoBox::new(
       "Unknown Base System",

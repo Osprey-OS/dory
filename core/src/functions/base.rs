@@ -56,7 +56,7 @@ pub fn install_packages(mut packages: Vec<String>) -> i32 {
   // Keyrings must be initialised before installing the base package group,
   // otherwise pacstrap fails with keyring errors.
   init_keyrings_mirrors();
-  // Must be done before installing any Athena and Chaotic AUR package.
+  // Must be done before installing any Osprey/Athena and Chaotic AUR package.
   files::copy_file("/etc/pacman.conf", "/mnt/etc/pacman.conf");
 
   // Installing mkinitcpio first lets us edit its config before the kernel
@@ -642,7 +642,7 @@ pub fn install_nix_config(device: &str) {
     ),
     "Run nixos-generate-config",
   );
-  info!("Download latest Athena OS configuration.");
+  info!("Download latest Osprey OS configuration.");
   exec_eval(
     exec(
       ExecMode::Direct,
@@ -655,7 +655,7 @@ pub fn install_nix_config(device: &str) {
       ],
       OnFail::Error,
     ),
-    "Getting latest Athena OS configuration.",
+    "Getting latest Osprey OS configuration.",
   );
   exec_eval(
     exec(
@@ -664,9 +664,9 @@ pub fn install_nix_config(device: &str) {
       ["-o", "/tmp/athena-nix.zip", "-d", "/tmp/"],
       OnFail::Error,
     ),
-    "Extract Athena OS configuration archive.",
+    "Extract Osprey OS configuration archive.",
   );
-  info!("Install Athena OS configuration.");
+  info!("Install Osprey OS configuration.");
   exec_eval(
     exec(
       ExecMode::Direct,
@@ -683,7 +683,7 @@ pub fn install_nix_config(device: &str) {
       ],
       OnFail::Error,
     ),
-    "Move Athena OS configuration to /mnt/etc/nixos/.",
+    "Move Osprey OS configuration to /mnt/etc/nixos/.",
   );
   files_eval(
     files::sed_file(

@@ -209,7 +209,7 @@ pub fn install_config(inputs: &[ConfigInput], log_path: &str) -> i32 {
   info!("Speech on the installed system : {}", config.accessibility);
   if config.accessibility {
     if is_nix() {
-      warn!("Speech setup is not available on Athena Nix yet");
+      warn!("Speech setup is not available on Osprey Nix yet");
     } else {
       package_set.extend_into(accessibility::PACKAGES.iter().copied());
     }
@@ -293,7 +293,7 @@ pub fn install_config(inputs: &[ConfigInput], log_path: &str) -> i32 {
 
   let mut exit_code = 0;
   if is_nix() {
-    info!("Install Athena OS");
+    info!("Install Osprey OS");
     exit_code = install(PackageManager::Nix, &[]);
     if exit_code != 0 {
       return exit_code;

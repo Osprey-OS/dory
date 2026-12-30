@@ -113,8 +113,8 @@ impl Installer {
     match self.basesystem.as_deref() {
       None => missing.push("Base System"),
       // Limine + signed UKIs only: no legacy BIOS install path in dory.
-      Some("Athena Arch") if !shared::partition::is_uefi() => {
-        missing.push("UEFI boot mode (Athena Arch needs UEFI; reboot the live ISO in UEFI mode)");
+      Some("Osprey Arch") if !shared::partition::is_uefi() => {
+        missing.push("UEFI boot mode (Osprey Arch needs UEFI; reboot the live ISO in UEFI mode)");
       }
       Some(_) => {}
     }
@@ -387,7 +387,7 @@ impl MenuPages {
         styled_block(vec![
           vec![(
             None,
-            "Select and configure the drives for your Athena OS installation.",
+            "Select and configure the drives for your Osprey OS installation.",
           )],
           vec![(
             None,
@@ -766,12 +766,12 @@ impl ListKind {
 
   fn items(self, installer: &Installer) -> Vec<String> {
     let strs: Vec<&str> = match self {
-      ListKind::BaseSys => vec!["Athena Arch", "Athena Nix"],
+      ListKind::BaseSys => vec!["Osprey Arch", "Osprey Nix"],
       ListKind::Timezone => return list_timezones(),
       ListKind::KeyboardLayout => KEYMAPS.iter().map(|k| k.label).collect(),
       ListKind::Locale => infos::LOCALES.to_vec(),
       ListKind::DesktopEnvironment => match installer.basesystem.as_deref() {
-        Some("Athena Nix") => vec!["GNOME", "MATE", "Cinnamon", "None"],
+        Some("Osprey Nix") => vec!["GNOME", "MATE", "Cinnamon", "None"],
         _ => vec![
           "GNOME",
           "KDE Plasma",
@@ -866,11 +866,11 @@ impl ListKind {
   /// Spoken once when the page opens during a spoken install: which choices
   /// keep speech working on the installed system.
   fn speech_note(self, installer: &Installer) -> Option<&'static str> {
-    let nix = installer.basesystem.as_deref() == Some("Athena Nix");
+    let nix = installer.basesystem.as_deref() == Some("Osprey Nix");
     match self {
       ListKind::BaseSys => Some(
-        "Note: speech on the installed system is set up on Athena Arch. \
-         Athena Nix does not speak after installation yet.",
+        "Note: speech on the installed system is set up on Osprey Arch. \
+         Osprey Nix does not speak after installation yet.",
       ),
       ListKind::DesktopEnvironment if !nix => Some(
         "Note: the Orca screen reader starts automatically after login on GNOME, \
@@ -1907,7 +1907,7 @@ impl ConfigPreview {
       vec![(None, "")],
       vec![(
         None,
-        "Review the generated Athena OS configuration before saving.",
+        "Review the generated Osprey OS configuration before saving.",
       )],
     ]);
     let help_modal = HelpModal::new("Config Preview", help_content);
@@ -2227,7 +2227,7 @@ impl AgeVerification {
 
   fn full_joke_text() -> &'static str {
     "Just kidding.
-Athena does not perform age verification.
+Osprey OS does not perform age verification.
 Operating systems are not nightclubs.
 
 If you can run this installer, you are already overqualified."
@@ -2418,7 +2418,7 @@ impl Page for AgeVerification {
 }
 
 const TICKER_MESSAGES: &[&str] = &[
-  "Athena OS installation in progress.",
+  "Osprey OS installation in progress.",
   "The universe conspires in your favor.",
   "Patience is an art form.",
   "The Empress of Hell will back from the underworld.",
@@ -2440,7 +2440,7 @@ const TICKER_MESSAGES: &[&str] = &[
   "It's 5 AM and I am still designing this installer.",
   "Compiling... because chaos needs structure.",
   "sudo: may the force be with you.",
-  "Hacking blessed by Athena herself.",
+  "Built for speed. Ready for defense.",
   "Discord user be like: 'sir'",
   "I live in your CPU now. Be kind.",
   "0xDEADBEEF approves this build.",
@@ -2493,7 +2493,7 @@ impl<'a> InstallProgress<'a> {
       vec![(None, "")],
       vec![(
         None,
-        "This page shows the progress of the Athena OS installation process.",
+        "This page shows the progress of the Osprey OS installation process.",
       )],
       vec![(
         None,
@@ -2555,7 +2555,7 @@ impl<'a> InstallProgress<'a> {
       .stdout(Stdio::from(log.try_clone()?))
       .stderr(Stdio::from(log));
     Ok(vec![(
-      Line::from("Athena OS Installation..."),
+      Line::from("Osprey OS Installation..."),
       VecDeque::from([install]),
     )])
   }
@@ -2647,7 +2647,7 @@ impl InstallComplete {
     let content = styled_block(vec![
       vec![(
         None,
-        "Athena OS has been successfully installed on your system!",
+        "Osprey OS has been successfully installed on your system!",
       )],
       vec![(None, "")],
       vec![(
@@ -2657,7 +2657,7 @@ impl InstallComplete {
       vec![(None, "")],
       vec![(
         None,
-        "The new system has been unmounted. To perform manual configuration, mount it again and use the 'athena-chroot' command.",
+        "The new system has been unmounted. To perform manual configuration, mount it again and use the 'arch-chroot' command.",
       )],
       vec![(None, "")],
       vec![(None, "Press any key to exit the installer.")],
@@ -2810,7 +2810,7 @@ impl InstallFailed {
     ];
     let mut lines: Vec<StyledLine> = match &self.state {
       LogGenState::Idle => {
-        let mut lines = vec![vec![(None, "Athena OS installation FAILED.".into())]];
+        let mut lines = vec![vec![(None, "Osprey OS installation FAILED.".into())]];
         if !self.errors.is_empty() {
           lines.push(vec![(None, String::new())]);
           lines.push(vec![(None, "Last errors:".into())]);
@@ -2938,7 +2938,7 @@ mod a11y_tests {
   fn config_preview_reads_to_the_last_line_and_never_a_hash() {
     crate::a11y::enable_for_tests();
     let mut installer = Installer::new();
-    installer.hostname = Some("athena".into());
+    installer.hostname = Some("osprey".into());
     installer.root_passwd_hash = Some("$6$salt$secrethash".into());
     let mut page = ConfigPreview::new(&mut installer);
     let total = page.system_lines.len();
@@ -3014,7 +3014,7 @@ mod a11y_tests {
   fn display_manager_page_explains_which_login_speaks_once() {
     crate::a11y::enable_for_tests();
     let mut installer = Installer::new();
-    installer.basesystem = Some("Athena Arch".into());
+    installer.basesystem = Some("Osprey Arch".into());
     let mut page = ListPage::new(ListKind::DisplayManager, &installer);
     let first = say_page(&mut page, &mut installer, 30);
     assert!(first.ends_with("Orca starts after you log in."), "{first}");

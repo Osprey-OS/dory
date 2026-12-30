@@ -1,4 +1,4 @@
-//! Single source of truth for the kernels Athena installs.
+//! Single source of truth for the kernels Osprey installs.
 //!
 //! Adding or removing a kernel here updates: the package list (kernel +
 //! headers), the NVIDIA driver selection, the UKIs that get built and signed,
@@ -7,7 +7,7 @@
 pub struct Kernel {
   /// Package name, also the suffix of `/boot/vmlinuz-*` and `initramfs-*.img`.
   pub pkg: &'static str,
-  /// Human title used in the boot menu: "Athena OS (<title>)".
+  /// Human title used in the boot menu: "Osprey OS (<title>)".
   pub title: &'static str,
   /// Package providing the NVIDIA open kernel module for this kernel.
   pub nvidia_open: &'static str,
@@ -35,7 +35,7 @@ impl Kernel {
     format!("{}.efi", self.pkg)
   }
   pub fn entry_name(&self) -> String {
-    format!("athena-{}.conf", self.pkg)
+    format!("osprey-{}.conf", self.pkg)
   }
 }
 

@@ -186,8 +186,8 @@ pub static BASE: OnceLock<Base> = OnceLock::new();
 
 pub fn set_base(s: &str) {
   let b = match s {
-    "Athena Arch" => Base::AthenaArch,
-    "Athena Nix" => Base::AthenaNix,
+    "Osprey Arch" => Base::AthenaArch,
+    "Osprey Nix" => Base::AthenaNix,
     _ => Base::Other,
   };
   let _ = BASE.set(b); // ignore if already set
@@ -335,7 +335,7 @@ pub enum SddmTheme {
 
 impl SddmTheme {
   /// Theme config name as used both by the sddm-astronaut-theme package
-  /// (`Themes/<name>.conf`) and the Athena Nix `sddmtheme` option.
+  /// (`Themes/<name>.conf`) and the Osprey Nix `sddmtheme` option.
   pub fn conf_name(self) -> &'static str {
     match self {
       Self::Astronaut => "astronaut",
