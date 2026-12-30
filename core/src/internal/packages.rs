@@ -129,11 +129,14 @@ pub const ARCH_ONLY: &[&str] = &[
 ];
 
 /// Packages needed on UEFI systems for Limine + shim + signed UKIs.
+/// Note: intentionally omits `limine-mkinitcpio-hook` and `limine-snapper-sync`
+/// (which depends on it), because `limine-mkinitcpio-hook` overrides Arch's
+/// `90-mkinitcpio-install.hook`, writes loose files to `/efi/<machine-id>/`
+/// instead of `/boot/`, and installs an unsigned Limine binary that conflicts
+/// with Osprey's signed-UKI + `shim` + `/usr/local/bin/rebuild-ukis` pipeline.
 pub const UEFI: &[&str] = &[
   "efibootmgr",
   "limine",
-  "limine-mkinitcpio-hook",
-  "limine-snapper-sync",
   "mokutil",
   "sbctl",
   "sbsigntools",

@@ -398,12 +398,7 @@ pub fn configure_bootloader_limine_uki(esp: &str) {
   );
 
   if sb_supported {
-    setup_secure_boot_shim_limine(esp, &limine_dst);
-  } else {
-    files::copy_file(
-      &format!("/mnt{limine_dst}"),
-      &format!("/mnt{esp}/EFI/BOOT/BOOTX64.EFI"),
-    );
+    generate_secure_boot_mok_keys();
   }
 
   let ctx = UkiContext {
@@ -427,23 +422,21 @@ pub fn configure_bootloader_limine_uki(esp: &str) {
     "Write /etc/default/limine",
   );
 
-  exec_eval(
-    exec(
-      CHROOT,
-      "limine-enroll-config",
-      std::iter::empty::<&str>(),
-      OnFail::Continue,
-    ),
-    "Enroll Limine config BLAKE2B checksum",
-  );
+  if sb_supported {
+    // Embed the BLAKE2B checksum of limine.conf BEFORE sbsign so signing
+    // covers the enrolled config hash instead of being invalidated by it.
+    enroll_limine_config_hash(esp, &limine_dst);
+    sign_and_install_shim_limine(esp, &limine_dst);
+  } else {
+    files::copy_file(
+      &format!("/mnt{limine_dst}"),
+      &format!("/mnt{esp}/EFI/BOOT/BOOTX64.EFI"),
+    );
+  }
 }
 
-/// Generate the Osprey MOK keypair, sign Limine with it, and install shim as
-/// stage 0 so Secure Boot works out of the box: firmware runs shim
-/// (Microsoft-signed), shim loads our signed Limine under the name
-/// `grubx64.efi`, and MOK Manager asks the user to enroll the Osprey cert on
-/// first boot.
-fn setup_secure_boot_shim_limine(esp: &str, limine_efi: &str) {
+/// Generate the Osprey MOK keypair (used to sign both UKIs and Limine).
+fn generate_secure_boot_mok_keys() {
   let dir = SECUREBOOT_KEY_DIR;
   let key = format!("{dir}/MOK.key");
   let crt = format!("{dir}/MOK.crt");
@@ -491,6 +484,45 @@ fn setup_secure_boot_shim_limine(esp: &str, limine_efi: &str) {
     ),
     "Generate DER (.cer) version of Osprey Secure Boot cert",
   );
+}
+
+/// Enroll the BLAKE2B checksum of `<esp>/limine.conf` into the Limine EFI
+/// binary using `limine enroll-config` (provided by the `limine` package).
+/// Must run BEFORE signing the binary with `sbsign`.
+fn enroll_limine_config_hash(esp: &str, limine_efi: &str) {
+  let conf_path = format!("/mnt{esp}/limine.conf");
+  match exec_output("b2sum", [conf_path.as_str()]) {
+    Ok(out) => {
+      let stdout = String::from_utf8_lossy(&out.stdout);
+      if let Some(hash) = stdout.split_whitespace().next() {
+        if hash.len() == 128 && hash.chars().all(|c| c.is_ascii_hexdigit()) {
+          exec_eval(
+            exec(
+              CHROOT,
+              "limine",
+              ["enroll-config", limine_efi, hash],
+              OnFail::Continue,
+            ),
+            "Enroll Limine config BLAKE2B checksum",
+          );
+          return;
+        }
+      }
+      error!("Unexpected b2sum output for {conf_path}: {stdout}");
+    }
+    Err(e) => error!("Failed to run b2sum on {conf_path}: {e}"),
+  }
+}
+
+/// Sign Limine with the Osprey MOK key and install shim as stage 0 so Secure
+/// Boot works out of the box: firmware runs shim (Microsoft-signed), shim
+/// loads our signed Limine under the name `grubx64.efi`, and MOK Manager asks
+/// the user to enroll the Osprey cert on first boot.
+fn sign_and_install_shim_limine(esp: &str, limine_efi: &str) {
+  let dir = SECUREBOOT_KEY_DIR;
+  let key = format!("{dir}/MOK.key");
+  let crt = format!("{dir}/MOK.crt");
+  let cer = format!("{dir}/MOK.cer");
 
   exec_eval(
     exec(
