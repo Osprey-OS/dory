@@ -24,11 +24,14 @@ pub fn install_packages(mut packages: Vec<String>) -> i32 {
     // Repositories
     "athena-mirrorlist",
     "blackarch-mirrorlist",
+    "cachyos-mirrorlist",
+    "cachyos-v3-mirrorlist",
     "chaotic-mirrorlist",
     "rate-mirrors",
     "archlinux-keyring",
     "athena-keyring",
     "blackarch-keyring",
+    "cachyos-keyring",
     "chaotic-keyring",
   ]);
 
@@ -56,7 +59,9 @@ pub fn install_packages(mut packages: Vec<String>) -> i32 {
   // Keyrings must be initialised before installing the base package group,
   // otherwise pacstrap fails with keyring errors.
   init_keyrings_mirrors();
-  // Must be done before installing any Osprey/Athena and Chaotic AUR package.
+  // Must be done before installing any Osprey/Athena/CachyOS and Chaotic AUR package
+  // so hooks running inside /mnt never hit missing mirrorlists in /mnt/etc/pacman.conf.
+  copy_pacman_mirrorlists_and_osprey_keyring();
   files::copy_file("/etc/pacman.conf", "/mnt/etc/pacman.conf");
 
   // Installing mkinitcpio first lets us edit its config before the kernel
@@ -67,20 +72,16 @@ pub fn install_packages(mut packages: Vec<String>) -> i32 {
     return code;
   }
 
-  // Must run after the pacman-mirrorlist package (in base) is installed.
-  for list in [
-    "mirrorlist",
-    "athena-mirrorlist",
-    "blackarch-mirrorlist",
-    "chaotic-mirrorlist",
-    "cachyos-mirrorlist",
-    "cachyos-v3-mirrorlist",
-  ] {
-    let src = format!("/etc/pacman.d/{list}");
-    if Path::new(&src).exists() {
-      files::copy_file(&src, &format!("/mnt/etc/pacman.d/{list}"));
-    }
-  }
+  // Re-copy after pacman-mirrorlist (in base) is installed so custom lists win.
+  copy_pacman_mirrorlists_and_osprey_keyring();
+  exec_eval(
+    exec(CHROOT, "pacman-key", ["--init"], OnFail::Continue),
+    "Initialize target pacman keyring",
+  );
+  exec_eval(
+    exec(CHROOT, "pacman-key", ["--populate"], OnFail::Continue),
+    "Populate target pacman keyring",
+  );
 
   hardware::set_cores();
   files_eval(
@@ -539,6 +540,41 @@ fn setup_secure_boot_shim_limine(esp: &str, limine_efi: &str) {
   info!(
     "Limine + UKI + shim configured. On first boot, MOK Manager will ask to enroll OspreySecureBoot.cer."
   );
+}
+
+/// Copy all active mirrorlists and the Osprey public keyring into `/mnt` so
+/// `/mnt/etc/pacman.conf` parses cleanly both during `pacstrap` hooks and
+/// during the subsequent chroot `pacman -Syyu`.
+fn copy_pacman_mirrorlists_and_osprey_keyring() {
+  files_eval(
+    files::create_directory("/mnt/etc/pacman.d"),
+    "Create /mnt/etc/pacman.d",
+  );
+  for list in [
+    "mirrorlist",
+    "athena-mirrorlist",
+    "blackarch-mirrorlist",
+    "chaotic-mirrorlist",
+    "cachyos-mirrorlist",
+    "cachyos-v3-mirrorlist",
+    "osprey-mirrorlist",
+  ] {
+    let src = format!("/etc/pacman.d/{list}");
+    if Path::new(&src).exists() {
+      files::copy_file(&src, &format!("/mnt/etc/pacman.d/{list}"));
+    }
+  }
+
+  files_eval(
+    files::create_directory("/mnt/usr/share/pacman/keyrings"),
+    "Create /mnt/usr/share/pacman/keyrings",
+  );
+  for keyfile in ["osprey.gpg", "osprey-trusted"] {
+    let src = format!("/usr/share/pacman/keyrings/{keyfile}");
+    if Path::new(&src).exists() {
+      files::copy_file(&src, &format!("/mnt/usr/share/pacman/keyrings/{keyfile}"));
+    }
+  }
 }
 
 /// Rank mirrors for the three repositories in parallel (independent output
