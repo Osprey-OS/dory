@@ -130,11 +130,38 @@ pub fn install_packages(mut packages: Vec<String>) -> i32 {
     error!("Package installation failed with exit code {code}");
     return code;
   }
-  if Path::new("/mnt/usr/local/share/athena/release/os-release-athena").exists() {
-    files::copy_file(
-      "/mnt/usr/local/share/athena/release/os-release-athena",
-      "/mnt/usr/lib/os-release",
-    );
+  // Brand the installed system as Osprey OS (instead of Athena OS os-release).
+  const OSPREY_OS_RELEASE: &str = "NAME=\"Osprey OS\"\n\
+PRETTY_NAME=\"Osprey OS\"\n\
+ID=osprey\n\
+ID_LIKE=\"cachyos arch\"\n\
+BUILD_ID=rolling\n\
+ANSI_COLOR=\"38;2;0;180;216\"\n\
+HOME_URL=\"https://osprey-os.github.io\"\n\
+LOGO=osprey\n";
+  files_eval(
+    files::write_file("/mnt/usr/lib/os-release", OSPREY_OS_RELEASE),
+    "Write Osprey OS /usr/lib/os-release",
+  );
+  // Copy Osprey OS logo assets from the Live ISO so KDE/GNOME About screens show Osprey branding.
+  for rel in [
+    "usr/share/pixmaps/osprey.png",
+    "usr/share/pixmaps/osprey.svg",
+    "usr/share/icons/hicolor/scalable/apps/osprey.svg",
+    "usr/share/icons/hicolor/48x48/apps/osprey.png",
+    "usr/share/icons/hicolor/64x64/apps/osprey.png",
+    "usr/share/icons/hicolor/128x128/apps/osprey.png",
+    "usr/share/icons/hicolor/256x256/apps/osprey.png",
+    "usr/share/icons/hicolor/512x512/apps/osprey.png",
+  ] {
+    let src = format!("/{rel}");
+    let dst = format!("/mnt/{rel}");
+    if Path::new(&src).exists() {
+      if let Some(parent) = Path::new(&dst).parent() {
+        let _ = fs::create_dir_all(parent);
+      }
+      files::copy_file(&src, &dst);
+    }
   }
   files::copy_file("/etc/skel/.bashrc", "/mnt/etc/skel/.bashrc");
 
