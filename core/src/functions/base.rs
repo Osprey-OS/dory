@@ -163,6 +163,79 @@ LOGO=osprey\n";
       files::copy_file(&src, &dst);
     }
   }
+  // Install Osprey OS fastfetch ASCII logo + system-wide and skel configs.
+  const OSPREY_FASTFETCH_LOGO: &str = r#"$1  __                          __  
+$1 /  \                        /  \ 
+$1/ /\ \       $2.------.$1       / /\ \
+$1\ \ \ \    $2.'  .--.  '.$1    / / / /
+$1 \ \ \ \  $2/   $3(====)$2   \$1  / / / / 
+$1  \ \ \ \ $2|   $3\____/$2   |$1 / / / /  
+$1   \ \_\ \ $2'----------'$1 / /_/ /   
+$1    '----'\   / || \   /'----'    
+$1           \_/  ||  \_/           
+$2              / || \              
+$2             /__||__\             
+$2              ' \/ '              
+$1             Osprey OS            
+"#;
+  const OSPREY_FASTFETCH_CONFIG: &str = r#"{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "source": "/usr/share/osprey/fastfetch/osprey-logo.txt",
+    "color": {
+      "1": "cyan",
+      "2": "white",
+      "3": "yellow"
+    },
+    "padding": {
+      "top": 1,
+      "left": 1,
+      "right": 3
+    }
+  },
+  "display": {
+    "color": "cyan"
+  },
+  "modules": [
+    "title",
+    "separator",
+    "os",
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "display",
+    "de",
+    "wm",
+    "terminal",
+    "cpu",
+    "gpu",
+    "memory",
+    "disk",
+    "localip",
+    "break",
+    "colors"
+  ]
+}
+"#;
+  for (rel, fallback) in [
+    ("usr/share/osprey/fastfetch/osprey-logo.txt", OSPREY_FASTFETCH_LOGO),
+    ("etc/xdg/fastfetch/config.jsonc", OSPREY_FASTFETCH_CONFIG),
+    ("etc/skel/.config/fastfetch/config.jsonc", OSPREY_FASTFETCH_CONFIG),
+  ] {
+    let src = format!("/{rel}");
+    let dst = format!("/mnt/{rel}");
+    if let Some(parent) = Path::new(&dst).parent() {
+      let _ = fs::create_dir_all(parent);
+    }
+    if Path::new(&src).exists() {
+      files::copy_file(&src, &dst);
+    } else {
+      files_eval(files::write_file(&dst, fallback), &format!("Write /{rel}"));
+    }
+  }
   files::copy_file("/etc/skel/.bashrc", "/mnt/etc/skel/.bashrc");
 
   enable_services(virt_services);
